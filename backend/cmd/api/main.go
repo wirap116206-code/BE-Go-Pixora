@@ -16,6 +16,7 @@ import (
 )
 
 func main() {
+	// Load environment variables
 	err := godotenv.Load()
 	if err != nil {
 		log.Println(".env file not found, using environment variables")
@@ -39,25 +40,13 @@ func main() {
 
 	// Initialize Gin
 	router := gin.Default()
-	router.GET("/", func(c *gin.Context) {
-		c.JSON(200, gin.H{
-			"success": true,
-			"message": "Yeon API is running",
-		})
-	})
-
-	router.GET("/health", func(c *gin.Context) {
-		c.JSON(200, gin.H{
-			"success": true,
-			"message": "API is healthy",
-		})
-	})
 
 	// CORS Configuration
 	router.Use(cors.New(cors.Config{
 		AllowOrigins: []string{
 			"http://localhost:3000",
 			"http://127.0.0.1:3000",
+			"https://fe-pixora-next.vercel.app",
 		},
 		AllowMethods: []string{
 			"GET",
@@ -80,14 +69,29 @@ func main() {
 		MaxAge:           12 * time.Hour,
 	}))
 
+	// Health Check
+	router.GET("/", func(c *gin.Context) {
+		c.JSON(200, gin.H{
+			"success": true,
+			"message": "Yeon API is running",
+		})
+	})
+
+	router.GET("/health", func(c *gin.Context) {
+		c.JSON(200, gin.H{
+			"success": true,
+			"message": "API is healthy",
+		})
+	})
+
 	// API Routes
 	api := router.Group("/api")
 
-	// Auth routes
+	// Auth Routes
 	authRoutes := api.Group("/auth")
 	routes.AuthRoutes(authRoutes)
 
-	// Photo routes
+	// Photo Routes
 	photoRoutes := api.Group("/photos")
 	photoRoutes.Use(middleware.AuthMiddleware())
 	routes.PhotoRoutes(photoRoutes)
@@ -101,6 +105,6 @@ func main() {
 
 	log.Printf("Server running on port %s", port)
 
-	// Start server
+	// Start Server
 	log.Fatal(router.Run("0.0.0.0:" + port))
 }
