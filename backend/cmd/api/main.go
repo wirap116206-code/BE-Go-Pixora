@@ -1,4 +1,3 @@
-
 package main
 
 import (
@@ -40,6 +39,19 @@ func main() {
 
 	// Initialize Gin
 	router := gin.Default()
+	router.GET("/", func(c *gin.Context) {
+		c.JSON(200, gin.H{
+			"success": true,
+			"message": "Yeon API is running",
+		})
+	})
+
+	router.GET("/health", func(c *gin.Context) {
+		c.JSON(200, gin.H{
+			"success": true,
+			"message": "API is healthy",
+		})
+	})
 
 	// CORS Configuration
 	router.Use(cors.New(cors.Config{
