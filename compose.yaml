@@ -1,0 +1,13 @@
+
+services:
+  # Go Backend
+  yeon-api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: yeon-api
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    ports:
+      - "8080:8080"

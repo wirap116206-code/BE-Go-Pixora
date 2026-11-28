@@ -1,0 +1,79 @@
+package main
+
+import (
+	"log"
+	"time"
+
+	"github.com/gin-contrib/cors"
+	"github.com/gin-gonic/gin"
+	"github.com/joho/godotenv"
+
+	"github.com/wira/photo-gallery/backend/config"
+	"github.com/wira/photo-gallery/backend/middleware"
+	"github.com/wira/photo-gallery/backend/models"
+	"github.com/wira/photo-gallery/backend/routes"
+)
+
+func main() {
+	err := godotenv.Load()
+	if err != nil {
+		log.Println(".env file not found, using environment variables")
+	}
+
+	config.ConnectDatabase()
+	config.ConnectImageKit()
+
+	err = config.DB.AutoMigrate(
+		&models.User{},
+		&models.Photo{},
+	)
+
+	if err != nil {
+		log.Fatal("Database migration failed:", err)
+	}
+
+	log.Println("Database migration berhasil!")
+
+	router := gin.Default()
+
+	// CORS Configuration
+	router.Use(cors.New(cors.Config{
+		AllowOrigins: []string{
+			"http://localhost:3000",
+			"http://127.0.0.1:3000",
+		},
+		AllowMethods: []string{
+			"GET",
+			"POST",
+			"PUT",
+			"PATCH",
+			"DELETE",
+			"OPTIONS",
+		},
+		AllowHeaders: []string{
+			"Origin",
+			"Content-Type",
+			"Accept",
+			"Authorization",
+		},
+		ExposeHeaders: []string{
+			"Content-Length",
+		},
+		AllowCredentials: true,
+		MaxAge:           12 * time.Hour,
+	}))
+
+	api := router.Group("/api")
+
+	// Auth routes
+	authRoutes := api.Group("/auth")
+	routes.AuthRoutes(authRoutes)
+
+	// Photo routes
+	photoRoutes := api.Group("/photos")
+	photoRoutes.Use(middleware.AuthMiddleware())
+	routes.PhotoRoutes(photoRoutes)
+
+	log.Println("Server running on http://localhost:8080")
+	log.Fatal(router.Run("0.0.0.0:8080"))
+}
