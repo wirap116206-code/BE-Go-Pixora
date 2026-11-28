@@ -1,7 +1,9 @@
+
 package main
 
 import (
 	"log"
+	"os"
 	"time"
 
 	"github.com/gin-contrib/cors"
@@ -20,9 +22,11 @@ func main() {
 		log.Println(".env file not found, using environment variables")
 	}
 
+	// Connect to database and ImageKit
 	config.ConnectDatabase()
 	config.ConnectImageKit()
 
+	// Database migration
 	err = config.DB.AutoMigrate(
 		&models.User{},
 		&models.Photo{},
@@ -34,6 +38,7 @@ func main() {
 
 	log.Println("Database migration berhasil!")
 
+	// Initialize Gin
 	router := gin.Default()
 
 	// CORS Configuration
@@ -63,6 +68,7 @@ func main() {
 		MaxAge:           12 * time.Hour,
 	}))
 
+	// API Routes
 	api := router.Group("/api")
 
 	// Auth routes
@@ -74,6 +80,15 @@ func main() {
 	photoRoutes.Use(middleware.AuthMiddleware())
 	routes.PhotoRoutes(photoRoutes)
 
-	log.Println("Server running on http://localhost:8080")
-	log.Fatal(router.Run("0.0.0.0:8080"))
+	// Server Configuration
+	port := os.Getenv("PORT")
+
+	if port == "" {
+		port = "8080"
+	}
+
+	log.Printf("Server running on port %s", port)
+
+	// Start server
+	log.Fatal(router.Run("0.0.0.0:" + port))
 }
